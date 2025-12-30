@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\jades\\Desktop\\TestProject\\TestProject\\TestProject.csproj": {}
+    "C:\\Users\\phoeb\\OneDrive\\Documentos\\Connor Things\\TestProject\\TestProject\\TestProject.csproj": {}
   },
   "projects": {
-    "C:\\Users\\jades\\Desktop\\TestProject\\TestProject\\TestProject.csproj": {
+    "C:\\Users\\phoeb\\OneDrive\\Documentos\\Connor Things\\TestProject\\TestProject\\TestProject.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\jades\\Desktop\\TestProject\\TestProject\\TestProject.csproj",
+        "projectUniqueName": "C:\\Users\\phoeb\\OneDrive\\Documentos\\Connor Things\\TestProject\\TestProject\\TestProject.csproj",
         "projectName": "TestProject",
-        "projectPath": "C:\\Users\\jades\\Desktop\\TestProject\\TestProject\\TestProject.csproj",
-        "packagesPath": "C:\\Users\\jades\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\jades\\Desktop\\TestProject\\TestProject\\obj\\",
+        "projectPath": "C:\\Users\\phoeb\\OneDrive\\Documentos\\Connor Things\\TestProject\\TestProject\\TestProject.csproj",
+        "packagesPath": "C:\\Users\\phoeb\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\phoeb\\OneDrive\\Documentos\\Connor Things\\TestProject\\TestProject\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\jades\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\phoeb\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"

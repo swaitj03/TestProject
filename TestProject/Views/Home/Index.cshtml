@@ -1,8 +1,215 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Calendar";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Calendar</h2>
+        <div>
+            <button id="prevMonth" class="btn btn-secondary btn-sm">◀</button>
+            <span id="monthLabel" class="mx-2"></span>
+            <button id="nextMonth" class="btn btn-secondary btn-sm">▶</button>
+        </div>
+    </div>
+
+    <div id="calendar" class="mb-3"></div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h4 id="selectedDateLabel">Select a date</h4>
+            <ul id="eventsList" class="list-group"></ul>
+        </div>
+        <div class="col-md-6">
+            <h4>Add / Edit Event</h4>
+            <form id="eventForm">
+                <input type="hidden" id="eventId" />
+                <div class="mb-2">
+                    <label class="form-label">Date</label>
+                    <input type="date" id="eventDate" class="form-control" required />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Description</label>
+                    <input type="text" id="eventDescription" class="form-control" required />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Intensity (1-10)</label>
+                    <input type="number" id="eventIntensity" class="form-control" min="1" max="10" value="5" required />
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" id="clearForm" class="btn btn-outline-secondary">Clear</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+<script>
+(() => {
+    const monthLabel = document.getElementById('monthLabel');
+    const calendarEl = document.getElementById('calendar');
+    const eventsList = document.getElementById('eventsList');
+    const selectedDateLabel = document.getElementById('selectedDateLabel');
+
+    let current = new Date();
+    let currentYear = current.getFullYear();
+    let currentMonth = current.getMonth(); // 0-based
+    let selectedDate = null;
+
+    function formatMonthYear(year, month) {
+        return new Date(year, month).toLocaleString(undefined, { month: 'long', year: 'numeric' });
+    }
+
+    async function loadEvents(year, month) {
+        const res = await fetch(`/api/calendar/events?year=${year}&month=${month + 1}`);
+        if (!res.ok) return [];
+        return await res.json();
+    }
+
+    function startOfMonth(year, month) {
+        return new Date(year, month, 1);
+    }
+
+    function daysInMonth(year, month) {
+        return new Date(year, month + 1, 0).getDate();
+    }
+
+    async function renderCalendar() {
+        monthLabel.textContent = formatMonthYear(currentYear, currentMonth);
+        const events = await loadEvents(currentYear, currentMonth);
+        const days = daysInMonth(currentYear, currentMonth);
+        const firstDay = startOfMonth(currentYear, currentMonth).getDay();
+
+        let html = '<table class="table table-bordered"><thead><tr>';
+        const weekDays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        for (const d of weekDays) html += `<th class="text-center">${d}</th>`;
+        html += '</tr></thead><tbody>';
+
+        let day = 1 - firstDay;
+        for (let week = 0; week < 6; week++) {
+            html += '<tr>';
+            for (let wd = 0; wd < 7; wd++, day++) {
+                if (day < 1 || day > days) {
+                    html += '<td></td>';
+                } else {
+                    const date = new Date(currentYear, currentMonth, day);
+                    const iso = date.toISOString().slice(0,10);
+                    const dayEvents = events.filter(e => e.date.slice(0,10) === iso);
+                    const badge = dayEvents.length ? `<span class="badge bg-info ms-1">${dayEvents.length}</span>` : '';
+                    html += `<td class="p-2" data-date="${iso}" style="cursor:pointer;vertical-align:top;" onclick="(function(d){ const evt=new Event('selectDay'); evt.detail=d; document.dispatchEvent(evt); })('${iso}')"><div><strong>${day}</strong>${badge}</div></td>`;
+                }
+            }
+            html += '</tr>';
+        }
+        html += '</tbody></table>';
+        calendarEl.innerHTML = html;
+        renderSelectedDay();
+    }
+
+    function renderSelectedDay() {
+        if (!selectedDate) {
+            selectedDateLabel.textContent = 'Select a date';
+            eventsList.innerHTML = '';
+            document.getElementById('eventDate').value = '';
+            document.getElementById('eventId').value = '';
+            return;
+        }
+        selectedDateLabel.textContent = `Events for ${selectedDate}`;
+        // load month events and filter client-side (we could call an endpoint for a specific day)
+        loadEvents(currentYear, currentMonth).then(events => {
+            const dayEvents = events.filter(e => e.date.slice(0,10) === selectedDate);
+            if (dayEvents.length === 0) {
+                eventsList.innerHTML = '<li class="list-group-item">No events</li>';
+                return;
+            }
+            eventsList.innerHTML = dayEvents.map(e => `
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div>
+                        <div><strong>${e.description}</strong></div>
+                        <small>${e.date} — Intensity: ${e.intensity}</small>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary me-1" data-id="${e.id}" onclick="(function(id){ const ev=new Event('editEvent'); ev.detail=id; document.dispatchEvent(ev); })(${e.id})">Edit</button>
+                        <button class="btn btn-sm btn-danger" data-id="${e.id}" onclick="(function(id){ const ev=new Event('deleteEvent'); ev.detail=id; document.dispatchEvent(ev); })(${e.id})">Delete</button>
+                    </div>
+                </li>`).join('');
+        });
+    }
+
+    document.getElementById('prevMonth').addEventListener('click', () => {
+        currentMonth--;
+        if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+        renderCalendar();
+    });
+    document.getElementById('nextMonth').addEventListener('click', () => {
+        currentMonth++;
+        if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+        renderCalendar();
+    });
+
+    document.addEventListener('selectDay', e => {
+        selectedDate = e.detail;
+        document.getElementById('eventDate').value = selectedDate;
+        document.getElementById('eventId').value = '';
+        document.getElementById('eventDescription').value = '';
+        document.getElementById('eventIntensity').value = 5;
+        renderSelectedDay();
+    });
+
+    document.addEventListener('editEvent', async e => {
+        const id = e.detail;
+        const res = await fetch(`/api/calendar/events/${id}`);
+        if (!res.ok) return alert('Failed to load event');
+        const ev = await res.json();
+        document.getElementById('eventId').value = ev.id;
+        document.getElementById('eventDate').value = ev.date.slice(0,10);
+        document.getElementById('eventDescription').value = ev.description;
+        document.getElementById('eventIntensity').value = ev.intensity;
+    });
+
+    document.addEventListener('deleteEvent', async e => {
+        const id = e.detail;
+        if (!confirm('Delete this event?')) return;
+        const res = await fetch(`/api/calendar/events/${id}`, { method: 'DELETE' });
+        if (!res.ok) return alert('Delete failed');
+        renderCalendar();
+        renderSelectedDay();
+    });
+
+    document.getElementById('eventForm').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const id = document.getElementById('eventId').value;
+        const date = document.getElementById('eventDate').value;
+        const desc = document.getElementById('eventDescription').value;
+        const intensity = parseInt(document.getElementById('eventIntensity').value || '5', 10);
+        if (!date || !desc) return alert('Date and description required');
+
+        const payload = { date: new Date(date).toISOString(), description: desc, intensity };
+        if (id) {
+            const res = await fetch(`/api/calendar/events/${id}`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            });
+            if (!res.ok) return alert('Update failed');
+        } else {
+            const res = await fetch('/api/calendar/events', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            });
+            if (!res.ok) return alert('Create failed');
+        }
+        document.getElementById('eventForm').reset();
+        selectedDate = date;
+        // refresh calendar and selected day
+        renderCalendar();
+    });
+
+    document.getElementById('clearForm').addEventListener('click', () => {
+        document.getElementById('eventForm').reset();
+        document.getElementById('eventId').value = '';
+    });
+
+    // init
+    renderCalendar();
+})();
+</script>
+}
